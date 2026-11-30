@@ -312,7 +312,7 @@ function SolarChat({ recommendationId, open, onClose }) {
       onError: () => {
         setMessages((prev) => [...prev, {
           id: Date.now() + 1, role: 'assistant', isError: true,
-          text: "Impossible de répondre à cette question pour l'instant.",
+          text: "Je rencontre une difficulté technique momentanée. Vous pouvez réessayer dans quelques instants.",
         }]);
       },
     });

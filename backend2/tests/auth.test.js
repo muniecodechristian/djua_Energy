@@ -63,6 +63,34 @@ describe('Authentication API - Integration Tests', () => {
       expect(response.status).toBe(403);
       expect(list.status).toBe(403);
     });
+
+    it('should return shop details and assign a created shop manager automatically', async () => {
+      const { cookie } = await createSession('admin');
+      const created = await createShop(cookie, 'Shop détails');
+      const manager = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', cookie)
+        .send({
+          nom: 'Manager',
+          prenom: 'Alice',
+          identifier: `manager-details-${Date.now()}@example.com`,
+          password: 'Password123!',
+          role: 'shop_manager',
+          shopId: created.body.data._id,
+        });
+
+      expect(manager.status).toBe(201);
+
+      const details = await request(app)
+        .get(`/api/shops/${created.body.data._id}`)
+        .set('Cookie', cookie);
+
+      expect(details.status).toBe(200);
+      expect(details.body.data.shop.name).toBe('Shop détails');
+      expect(details.body.data.manager._id).toBe(manager.body.data._id);
+      expect(details.body.data.summary.shop_manager).toBe(1);
+      expect(details.body.data.team).toHaveLength(1);
+    });
   });
 
   describe('POST /auth/register', () => {

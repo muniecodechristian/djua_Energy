@@ -437,7 +437,7 @@ export default function Devis() {
       toast.success('Recommandation IA Djúa calculée avec succès !');
     } catch (error) {
       setAiRecommendation(null);
-      toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || 'Le service IA est indisponible. Réessayez dans quelques instants.');
+      toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || 'Je rencontre une difficulté technique momentanée. Vous pouvez réessayer dans quelques instants.');
     } finally {
       setIsGeneratingAI(false);
     }
@@ -484,7 +484,7 @@ export default function Devis() {
         id: `error-${Date.now()}`,
         role: 'assistant',
         isError: true,
-        text: 'Nous ne pouvons pas traiter votre demande pour le moment. Votre conversation est conservée. Veuillez réessayer dans quelques instants.',
+        text: 'Je rencontre une difficulté technique momentanée. Votre conversation est conservée. Vous pouvez réessayer dans quelques instants.',
       }]);
     } finally {
       setIsAITyping(false);

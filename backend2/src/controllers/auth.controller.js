@@ -123,9 +123,13 @@ export const createTeamUser = async (req, res) => {
       zone: assignedZone,
       shopId: assignedShop?._id || (actorRole === 'admin' ? null : req.user.shopId || null),
       status: 'active',
-      mustChangePassword: role === 'technician',
+      mustChangePassword: ['admin', 'shop_manager'].includes(role) || role === 'technician',
       createdBy: req.user._id,
     });
+
+    if (role === 'shop_manager' && assignedShop) {
+      await Shop.findByIdAndUpdate(assignedShop._id, { managerId: user._id });
+    }
 
     return sendSuccess(res, 'Team account created successfully', {
       _id: user._id,

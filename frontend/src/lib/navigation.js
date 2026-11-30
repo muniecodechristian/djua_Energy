@@ -14,6 +14,7 @@ export const navigation = [
 ];
 
 export function pageInfo(path) {
+  if (/^\/shops\/[^/]+$/i.test(path)) return { label: 'Détails du shop', description: 'Informations générales, responsable et équipe affectée.' };
   if (path.toLowerCase() === '/installations') return { label: 'Suivi des Installations', description: 'Module 2 : Traçabilité, planification et mise en service.' };
   if (path.toLowerCase() === '/devis/nouveau') return { label: 'Nouveau devis solaire', description: 'Dimensionnement et préparation d’une offre.' };
   if (path.toLowerCase() === '/equipe') return { label: 'Gestion de l’équipe', description: 'Techniciens et commerciaux de votre zone.' };

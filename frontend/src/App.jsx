@@ -27,6 +27,7 @@ const QuoteAdvice = lazy(() => import('./pages/QuoteAdvice'));
 const QuoteDetail = lazy(() => import('./pages/QuoteDetail'));
 const InstallationsTracker = lazy(() => import('./pages/InstallationsTracker'));
 const InstallationDetail = lazy(() => import('./pages/InstallationDetail'));
+const ShopDetail = lazy(() => import('./pages/ShopDetail'));
 
 function DashboardHome() {
   const user = useAuthStore(state => state.user);
@@ -85,6 +86,7 @@ function App() {
           <Route path="/CustomerProfile"      element={<CustomerProfile />} />
           <Route path="/OperationsOverview"   element={<OperationsOverview />} />
           <Route path="/AdministrationSettings" element={<AdministrationSettings />} />
+          <Route path="/shops/:shopId" element={<ShopDetail />} />
           <Route path="/installations"        element={<InstallationsTracker />} />
           <Route path="/installations/:id"    element={<InstallationDetail />} />
           <Route path="/equipe"                element={<TeamManagement />} />

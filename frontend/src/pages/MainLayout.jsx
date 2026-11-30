@@ -57,7 +57,7 @@ export default function MainLayout() {
   const isAdminSettingsShortcut = ['/notification', '/equipe', '/interventionwizard'].includes(location.pathname.toLowerCase());
   const restrictedPageFallback = isCommercial ? '/devis' : '/dashboard';
   const backFallback = isAdmin
-    ? '/installations'
+    ? '/AdministrationSettings'
     : location.pathname.toLowerCase() === '/devis/nouveau'
       ? '/devis'
       : /smartkit|customerprofile/i.test(location.pathname)
@@ -79,7 +79,7 @@ export default function MainLayout() {
   if (isTechnician) return <TechnicianAppRedirect />;
 
   // Admin : acces complet et debloque aux pages installations, devis, fiches details, rapports, catalogue, settings
-  if (isAdmin && !visibleNavigation.some(item => item.path.toLowerCase() === location.pathname.toLowerCase()) && !['/devis/nouveau'].includes(location.pathname.toLowerCase()) && !isAdminSettingsShortcut && !/smartkit|customerprofile|installations|devis/i.test(location.pathname)) return <Navigate to="/AdministrationSettings" replace/>;
+  if (isAdmin && !visibleNavigation.some(item => item.path.toLowerCase() === location.pathname.toLowerCase()) && !['/devis/nouveau'].includes(location.pathname.toLowerCase()) && !isAdminSettingsShortcut && !/smartkit|customerprofile|installations|devis|shops/i.test(location.pathname)) return <Navigate to="/AdministrationSettings" replace/>;
 
   if (isAdminOnlyPage && !isAdmin && !isCommercial && role !== 'shop_manager') return <Navigate to={restrictedPageFallback} replace/>;
   if (isCatalogPage && !isAdmin) return <Navigate to={restrictedPageFallback} replace/>;

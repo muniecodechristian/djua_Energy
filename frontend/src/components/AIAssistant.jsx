@@ -23,21 +23,21 @@ import "./AIAssistant.css";
 
 const getFriendlyAIError = (error) => {
   if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") {
-    return "Le service met plus de temps que prévu à répondre. Réessayez dans quelques instants.";
+    return "La réponse prend plus de temps que prévu. Vous pouvez réessayer dans quelques instants.";
   }
   switch (error?.response?.status) {
     case 401:
     case 403:
-      return "Votre session ne permet pas d'utiliser l'assistant. Reconnectez-vous puis réessayez.";
+      return "Votre session a expiré. Reconnectez-vous pour continuer la conversation.";
     case 429:
-      return "Trop de demandes sont en cours. Patientez un instant avant de réessayer.";
+      return "L'assistant traite actuellement trop de demandes. Merci de patienter avant de réessayer.";
     case 500:
     case 502:
     case 503:
     case 504:
-      return "L'assistant est momentanément indisponible. Réessayez dans quelques instants.";
+      return "Je rencontre une difficulté technique momentanée. Vous pouvez réessayer dans quelques instants.";
     default:
-      return "Nous n'avons pas pu obtenir de réponse. Vérifiez votre connexion puis réessayez.";
+      return "Je n'ai pas pu obtenir une réponse. Vérifiez votre connexion, puis réessayez.";
   }
 };
 
@@ -74,17 +74,10 @@ const AIMessageBubble = ({ msg, handleCopy, copiedId, onSuggestionClick }) => {
       <div
         className={`relative px-4 py-3 rounded-2xl text-[13px] leading-relaxed transition-all w-fit shadow-sm ${
           msg.isError
-            ? "bg-red-950/40 border border-red-800/50 text-red-200 rounded-tl-xs"
+            ? "bg-[var(--panel-alt)] border border-[var(--panel-border)] text-[var(--app-foreground)] rounded-tl-xs"
             : "bg-[var(--panel-alt)] border border-[var(--panel-border)] text-[var(--app-foreground)] rounded-tl-xs"
         }`}
       >
-        {msg.isError && (
-          <div className="flex items-center gap-1.5 mb-1.5 text-red-400 font-medium text-xs">
-            <AlertCircle size={13} />
-            <span>Assistant momentanément indisponible</span>
-          </div>
-        )}
-
         <div className="whitespace-pre-wrap break-words">
           {displayedText}
           {isTyping && (
@@ -370,7 +363,7 @@ export default function AIAssistant() {
     if (!data) return { text: "Aucune réponse reçue.", nextQuestions: [] };
     if (data.answer) return { text: cleanAiText(data.answer), nextQuestions: (data.next_questions || data.nextQuestions || []).map(cleanAiText) };
     if (data.assistant_message) return { text: cleanAiText(data.assistant_message), nextQuestions: (data.next_questions || []).map(cleanAiText) };
-    if (data.error || data.errors) return { text: "L'assistant est momentanément indisponible. Réessayez dans quelques instants.", nextQuestions: [] };
+    if (data.error || data.errors) return { text: "Je rencontre une difficulté technique momentanée. Vous pouvez réessayer dans quelques instants.", nextQuestions: [] };
     if (typeof data === "string") return { text: cleanAiText(data), nextQuestions: [] };
     if (typeof data === "object") {
       if (typeof data.message === "string") return { text: cleanAiText(data.message), nextQuestions: [] };

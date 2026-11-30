@@ -140,9 +140,9 @@ class IAService {
     // 3️⃣ Aucun fournisseur disponible
     console.error('[IA API] ⛔ Tous les endpoints distants sont indisponibles.');
     
-    let errorMsg = "Le modèle IA est actuellement injoignable.";
+    let errorMsg = "Je rencontre une difficulté technique momentanée.";
     if (contextErrors.timeout) {
-      errorMsg = "Le service IA a pris beaucoup de temps pour répondre (délai dépassé). Veuillez réessayer plus tard.";
+      errorMsg = "La réponse prend plus de temps que prévu. Vous pouvez réessayer dans quelques instants.";
     }
     
     const error = new Error(errorMsg);

@@ -50,7 +50,7 @@ export default function QuoteAdvice() {
         id: `error-${Date.now()}`,
         role: 'assistant',
         isError: true,
-        text: 'Nous ne pouvons pas traiter votre demande pour le moment. Votre conversation est conservée. Veuillez réessayer dans quelques instants.',
+        text: 'Je rencontre une difficulté technique momentanée. Votre conversation est conservée. Vous pouvez réessayer dans quelques instants.',
       }]);
     } finally {
       setPending(false);
