@@ -41,13 +41,9 @@
 
 import emailjs from '@emailjs/browser';
 
-// ══════════════════════════════════════════════════════════════
-// 🔧 À REMPLACER par vos propres clés EmailJS
-// ══════════════════════════════════════════════════════════════
-const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';    // ex: 'service_abc123'
-const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';   // ex: 'template_xyz789'
-const EMAILJS_PUBLIC_KEY   = 'YOUR_PUBLIC_KEY';    // ex: 'aBcDeFgHiJkLmNoP'
-// ══════════════════════════════════════════════════════════════
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 /** Mot de passe par défaut attribué aux comptes créés par l'admin. */
 export const DEFAULT_PASSWORD = 'SeniorBro@2026';
@@ -71,12 +67,25 @@ const ROLE_LABELS = {
  */
 export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, password }) => {
   try {
+    const missingConfig = [
+      ['VITE_EMAILJS_SERVICE_ID', EMAILJS_SERVICE_ID],
+      ['VITE_EMAILJS_TEMPLATE_ID', EMAILJS_TEMPLATE_ID],
+      ['VITE_EMAILJS_PUBLIC_KEY', EMAILJS_PUBLIC_KEY],
+    ].filter(([, value]) => !value || value.startsWith('YOUR_') || value.includes('xxxx'));
+
+    if (missingConfig.length) {
+      return {
+        success: false,
+        message: `Configuration EmailJS manquante : ${missingConfig.map(([name]) => name).join(', ')}`,
+      };
+    }
+
     const templateParams = {
-      to_email:   toEmail,
-      to_name:    toName,
-      role:       ROLE_LABELS[role] || role,
+      to_email: toEmail,
+      to_name: toName,
+      role: ROLE_LABELS[role] || role,
       identifier: identifier,
-      password:   password,
+      password: password,
     };
 
     const result = await emailjs.send(
