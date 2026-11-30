@@ -90,6 +90,31 @@ describe('Authentication API - Integration Tests', () => {
       expect(details.body.data.manager._id).toBe(manager.body.data._id);
       expect(details.body.data.summary.shop_manager).toBe(1);
       expect(details.body.data.team).toHaveLength(1);
+
+      const suspended = await request(app)
+        .patch(`/auth/team-users/${manager.body.data._id}/status`)
+        .set('Cookie', cookie)
+        .send({ status: 'suspended' });
+      expect(suspended.status).toBe(200);
+      expect(suspended.body.data.status).toBe('suspended');
+
+      const removed = await request(app)
+        .put(`/api/shops/${created.body.data._id}/manager`)
+        .set('Cookie', cookie)
+        .send({ managerId: null });
+      expect(removed.status).toBe(200);
+      expect(removed.body.data.managerId).toBeNull();
+
+      const deleted = await request(app)
+        .delete(`/auth/team-users/${manager.body.data._id}`)
+        .set('Cookie', cookie);
+      expect(deleted.status).toBe(200);
+
+      const afterDelete = await request(app)
+        .get(`/api/shops/${created.body.data._id}`)
+        .set('Cookie', cookie);
+      expect(afterDelete.body.data.manager).toBeNull();
+      expect(afterDelete.body.data.team).toHaveLength(0);
     });
   });
 

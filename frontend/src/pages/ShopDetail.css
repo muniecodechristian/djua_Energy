@@ -39,6 +39,12 @@
 .shop-detail-manager-empty p { margin:0; color:var(--ops-muted); font-size:11px; line-height:1.6; }
 .shop-detail-manager-actions { display:grid; gap:8px; padding:0 16px 16px; }
 .shop-detail-manager-actions .ops-button { width:100%; justify-content:center; }
+.shop-detail-manager-controls { display:grid; grid-template-columns:1fr; gap:7px; padding:0 16px 16px; }
+.shop-detail-manager-controls button { display:flex; min-height:34px; align-items:center; justify-content:center; gap:6px; border-radius:6px; font-size:10px; font-weight:650; cursor:pointer; }
+.shop-detail-manager-controls button:disabled { cursor:not-allowed; opacity:.55; }
+.shop-detail-danger-button { border:1px solid #f59e0b55; background:#fffbeb; color:#b45309; }
+.shop-detail-warning-button { border:1px solid #f59e0b55; background:var(--ops-surface); color:#b45309; }
+.shop-detail-delete-button { border:1px solid #ef444455; background:#fef2f2; color:#b91c1c; }
 .shop-detail-existing-manager { display:grid; gap:9px; margin:0 16px 16px; padding:12px; border:1px solid var(--ops-line); border-radius:7px; background:var(--ops-canvas); }
 .shop-detail-existing-manager label { display:grid; gap:6px; color:var(--ops-muted); font-size:9px; font-weight:650; }
 .shop-detail-existing-manager select { width:100%; min-height:36px; padding:6px 8px; border:1px solid var(--ops-line); border-radius:5px; background:var(--ops-surface); color:var(--ops-ink); font-size:10px; }

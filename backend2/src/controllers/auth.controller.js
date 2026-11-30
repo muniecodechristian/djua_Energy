@@ -358,6 +358,12 @@ export const deleteTeamUser = async (req, res) => {
       };
     const user = await User.findOneAndDelete(filter);
     if (!user) return sendError(res, 'Team member not found', [], 404);
+      if (user.role === 'shop_manager') {
+        await Shop.updateMany(
+          { managerId: user._id },
+          { $set: { managerId: null } }
+        );
+      }
     return sendSuccess(res, 'Team member deleted successfully', { _id: user._id });
   } catch (error) {
     return sendError(res, `Could not delete team member: ${error.message}`, [], 500);

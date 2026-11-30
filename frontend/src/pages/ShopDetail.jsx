@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, CalendarDays, UserCheck, Users, UserPlus, Mail, Phone, ShieldCheck, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarDays, UserCheck, Users, UserPlus, Mail, Phone, ShieldCheck, ChevronDown, PauseCircle, PlayCircle, Trash2, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../api/axios';
 import useAuthStore from '../hooks/Zustand/useAuthStore';
@@ -38,6 +38,7 @@ export default function ShopDetail() {
   const [selectedManagerId, setSelectedManagerId] = useState('');
   const [isLoadingManagers, setIsLoadingManagers] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
+  const [managerAction, setManagerAction] = useState('');
 
   const loadDetails = async () => {
     setIsLoading(true);
@@ -87,6 +88,51 @@ export default function ShopDetail() {
       toast.error(assignError.response?.data?.message || 'Impossible d’assigner ce responsable.');
     } finally {
       setIsAssigning(false);
+    }
+  };
+
+  const removeManager = async () => {
+    if (!manager) return;
+    if (!window.confirm(`Retirer ${manager.prenom} ${manager.nom} comme responsable de ce shop ?`)) return;
+    setManagerAction('remove');
+    try {
+      await api.put(`/api/shops/${shopId}/manager`, { managerId: null });
+      toast.success('Responsable retiré du shop.');
+      await loadDetails();
+    } catch (removeError) {
+      toast.error(removeError.response?.data?.message || 'Impossible de retirer ce responsable.');
+    } finally {
+      setManagerAction('');
+    }
+  };
+
+  const toggleManagerStatus = async () => {
+    if (!manager) return;
+    const nextStatus = manager.status === 'suspended' ? 'active' : 'suspended';
+    setManagerAction(nextStatus);
+    try {
+      await api.patch(`/auth/team-users/${manager._id}/status`, { status: nextStatus });
+      toast.success(nextStatus === 'suspended' ? 'Responsable suspendu.' : 'Responsable réactivé.');
+      await loadDetails();
+    } catch (statusError) {
+      toast.error(statusError.response?.data?.message || 'Impossible de modifier le statut.');
+    } finally {
+      setManagerAction('');
+    }
+  };
+
+  const deleteManager = async () => {
+    if (!manager) return;
+    if (!window.confirm(`Supprimer définitivement le compte de ${manager.prenom} ${manager.nom} ?\nCette action est destinée aux tests locaux.`)) return;
+    setManagerAction('delete');
+    try {
+      await api.delete(`/auth/team-users/${manager._id}`);
+      toast.success('Compte du responsable supprimé.');
+      await loadDetails();
+    } catch (deleteError) {
+      toast.error(deleteError.response?.data?.message || 'Impossible de supprimer ce compte.');
+    } finally {
+      setManagerAction('');
     }
   };
 
@@ -201,6 +247,27 @@ export default function ShopDetail() {
                 <UserPlus size={15}/> Ajouter une nouvelle personne
               </button>
             </div>
+
+            {manager && (
+              <div className="shop-detail-manager-controls">
+                <button type="button" className="shop-detail-danger-button" onClick={removeManager} disabled={Boolean(managerAction)}>
+                  <UserMinus size={14}/>
+                  {managerAction === 'remove' ? 'Retrait…' : 'Retirer du shop'}
+                </button>
+                <button type="button" className="shop-detail-warning-button" onClick={toggleManagerStatus} disabled={Boolean(managerAction)}>
+                  {manager.status === 'suspended' ? <PlayCircle size={14}/> : <PauseCircle size={14}/>}
+                  {managerAction === 'active' || managerAction === 'suspended'
+                    ? 'Modification…'
+                    : manager.status === 'suspended'
+                      ? 'Réactiver le compte'
+                      : 'Suspendre le compte'}
+                </button>
+                <button type="button" className="shop-detail-delete-button" onClick={deleteManager} disabled={Boolean(managerAction)}>
+                  <Trash2 size={14}/>
+                  {managerAction === 'delete' ? 'Suppression…' : 'Supprimer le compte'}
+                </button>
+              </div>
+            )}
 
             {showExistingManagers && (
               <div className="shop-detail-existing-manager">

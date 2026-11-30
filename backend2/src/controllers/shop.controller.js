@@ -82,6 +82,9 @@ export const assignShopManager = async (req, res) => {
 
     if (!managerId) {
       // Désassigner
+      if (shop.managerId) {
+        await User.findByIdAndUpdate(shop.managerId, { $unset: { shopId: 1 } });
+      }
       shop.managerId = null;
       await shop.save();
       return sendSuccess(res, 'Responsable shop retiré', {
@@ -93,6 +96,10 @@ export const assignShopManager = async (req, res) => {
 
     const manager = await User.findOne({ _id: managerId, role: { $in: ['shop_manager', 'admin'] } });
     if (!manager) return sendError(res, 'Utilisateur introuvable ou rôle non autorisé', [], 404);
+
+    if (shop.managerId && shop.managerId.toString() !== manager._id.toString()) {
+      await User.findByIdAndUpdate(shop.managerId, { $unset: { shopId: 1 } });
+    }
 
     shop.managerId = manager._id;
     await shop.save();
