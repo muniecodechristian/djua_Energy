@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import api from '../api/axios';
 import useAuthStore from '../hooks/Zustand/useAuthStore';
 import { useShopsQuery } from '../hooks/tanstack/useShops';
-import { sendCredentialsEmail, DEFAULT_PASSWORD } from '../lib/emailService';
+import { DEFAULT_PASSWORD } from '../lib/emailService';
 
 const emptyForm = { nom: '', prenom: '', postNom: '', identifier: '', whatsapp: '', shopId: '' };
 const roleLabels = { admin: 'Administrateur', shop_manager: 'Responsable shop', technician: 'Technicien', commercial: 'Commercial' };
@@ -59,30 +59,12 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
 
       toast.success(assignedShop ? `${roleLabels[teamRole]} affecté au shop ${assignedShop.name}.` : 'Compte administrateur créé.');
 
-      // ── Envoi des identifiants par email via EmailJS ──
-      if (useDefaultPassword) {
-        const identifierValue = form.identifier.trim();
-        const toName = `${form.prenom} ${form.nom}`.trim();
-        // Déterminer l'email du destinataire : si l'identifiant est un email, l'utiliser directement
-        const isEmail = identifierValue.includes('@');
-
-        if (isEmail) {
-          toast.loading('Envoi des identifiants par email…', { id: 'email-sending' });
-          const emailResult = await sendCredentialsEmail({
-            toEmail: identifierValue,
-            toName,
-            role: teamRole,
-            identifier: identifierValue,
-            password: finalPassword,
-          });
-
-          if (emailResult.success) {
-            toast.success('📧 Identifiants envoyés par email avec succès !', { id: 'email-sending' });
-          } else {
-            toast.error(`Compte créé mais l'email n'a pas pu être envoyé : ${emailResult.message}`, { id: 'email-sending' });
-          }
+      const emailDelivery = response.data?.data?.emailDelivery;
+      if (useDefaultPassword && form.identifier.trim().includes('@')) {
+        if (emailDelivery?.success) {
+          toast.success(`Identifiants envoyés par Gmail SMTP à ${emailDelivery.recipient}.`, { id: 'email-sending' });
         } else {
-          toast.info('⚠️ Compte créé. L\'identifiant n\'est pas un email — les identifiants ne peuvent pas être envoyés automatiquement. Communiquez-les manuellement.', { duration: 8000 });
+          toast.error(`Compte créé. Échec de l’envoi Gmail SMTP : ${emailDelivery?.message || 'configuration SMTP incomplète'}`, { id: 'email-sending' });
         }
       }
 

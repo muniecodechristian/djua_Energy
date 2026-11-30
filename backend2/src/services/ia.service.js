@@ -6,7 +6,7 @@ class IAService {
     this.base = config.iaApiUrl?.replace(/\/$/, ''); // remove trailing slash
     this.client = axios.create({
       baseURL: this.base,
-      timeout: 20_000,
+      timeout: 45_000,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     });
   }

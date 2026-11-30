@@ -1,15 +1,23 @@
 import 'dotenv/config';
 
+const cleanEnvUrl = (val, fallback) =>
+  (val || fallback).trim().replace(/^['"]+|['"]+$/g, '');
+
 const config = {
   port: parseInt(process.env.PORT, 10) || 5000,
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/djua_energy',
   jwtSecret: process.env.JWT_SECRET || 'super_secret_fallback_djua_energy_2026_key_senior_grade_protection',
-  orangeEnergyApiUrl: process.env.ORANGE_ENERGY_API_URL || 'https://orangeenergyapi.vercel.app',
+  orangeEnergyApiUrl: cleanEnvUrl(process.env.ORANGE_ENERGY_API_URL, 'https://orangeenergyapi.vercel.app'),
 
   // URL de l'API externe d'IA (fournie par votre collègue)
   // Ex: https://djua-energy-data-ai.onrender.com
-  iaApiUrl: process.env.IA_API_URL || 'https://djua-energy-data-ai.onrender.com',
+  iaApiUrl: cleanEnvUrl(process.env.IA_API_URL, 'https://djua-energy-data-ai.onrender.com'),
   iaApiEndpoint: process.env.IA_API_ENDPOINT || '/ai/chat',
+  smtp: {
+    user: (process.env.SMTP_USER || '').trim(),
+    appPassword: (process.env.SMTP_APP_PASSWORD || '').replace(/\s+/g, ''),
+    from: (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
+  },
   iot: {
     apiKey: process.env.IOT_API_KEY || '',
     authRequired: process.env.IOT_AUTH_REQUIRED !== 'false',

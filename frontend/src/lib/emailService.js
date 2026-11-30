@@ -46,7 +46,7 @@ const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
 const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 /** Mot de passe par défaut attribué aux comptes créés par l'admin. */
-export const DEFAULT_PASSWORD = 'SeniorBro@2026';
+export const DEFAULT_PASSWORD = 'djua2O26';
 
 /** Labels lisibles pour les rôles */
 const ROLE_LABELS = {
@@ -67,6 +67,15 @@ const ROLE_LABELS = {
  */
 export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, password }) => {
   try {
+    console.info('[EmailJS] Préparation de l\'envoi', {
+      recipient: toEmail,
+      recipientName: toName,
+      role,
+      serviceConfigured: Boolean(EMAILJS_SERVICE_ID),
+      templateConfigured: Boolean(EMAILJS_TEMPLATE_ID),
+      publicKeyConfigured: Boolean(EMAILJS_PUBLIC_KEY),
+    });
+
     const missingConfig = [
       ['VITE_EMAILJS_SERVICE_ID', EMAILJS_SERVICE_ID],
       ['VITE_EMAILJS_TEMPLATE_ID', EMAILJS_TEMPLATE_ID],
@@ -74,6 +83,9 @@ export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, 
     ].filter(([, value]) => !value || value.startsWith('YOUR_') || value.includes('xxxx'));
 
     if (missingConfig.length) {
+      console.error('[EmailJS] Configuration incomplète', {
+        missingVariables: missingConfig.map(([name]) => name),
+      });
       return {
         success: false,
         message: `Configuration EmailJS manquante : ${missingConfig.map(([name]) => name).join(', ')}`,
@@ -95,10 +107,24 @@ export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, 
       EMAILJS_PUBLIC_KEY,
     );
 
-    console.log('[EmailJS] Email envoyé avec succès:', result.text);
+    console.info('[EmailJS] Envoi réussi', {
+      recipient: toEmail,
+      resultStatus: result.status,
+      providerMessage: result.text,
+      templateVariables: ['to_email', 'to_name', 'role', 'identifier', 'password'],
+    });
     return { success: true, message: 'Email envoyé avec succès' };
   } catch (error) {
-    console.error('[EmailJS] Erreur lors de l\'envoi:', error);
-    return { success: false, message: error?.text || 'Échec de l\'envoi de l\'email' };
+    console.error('[EmailJS] Envoi refusé', {
+      recipient: toEmail,
+      status: error?.status,
+      code: error?.text || error?.code,
+      message: error?.message,
+      error,
+    });
+    return {
+      success: false,
+      message: error?.text || error?.message || 'Échec de l\'envoi de l\'email',
+    };
   }
 };

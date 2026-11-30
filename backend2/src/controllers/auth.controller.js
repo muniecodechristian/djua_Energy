@@ -3,6 +3,7 @@ import User from '../models/user.model.js';
 import Shop from '../models/Shop.model.js';
 import config from '../config/env.config.js';
 import { sendSuccess, sendError } from '../utils/apiResponse.js';
+import { sendCredentialsEmail } from '../services/mail.service.js';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000; // 14 jours (2 semaines)
 
@@ -131,6 +132,37 @@ export const createTeamUser = async (req, res) => {
       await Shop.findByIdAndUpdate(assignedShop._id, { managerId: user._id });
     }
 
+    let emailDelivery = null;
+    if (identifier.toLowerCase().includes('@') && ['admin', 'shop_manager'].includes(role)) {
+      try {
+        const mailResult = await sendCredentialsEmail({
+          toEmail: normalizedIdentifier,
+          toName: `${prenom} ${nom}`.trim(),
+          role,
+          identifier: normalizedIdentifier,
+          password,
+        });
+        emailDelivery = {
+          success: true,
+          recipient: normalizedIdentifier,
+          messageId: mailResult.messageId,
+          accepted: mailResult.accepted,
+          rejected: mailResult.rejected,
+        };
+      } catch (mailError) {
+        console.error('[Gmail SMTP] Échec de l\'envoi', {
+          recipient: normalizedIdentifier,
+          code: mailError.code,
+          message: mailError.message,
+        });
+        emailDelivery = {
+          success: false,
+          recipient: normalizedIdentifier,
+          message: mailError.message,
+        };
+      }
+    }
+
     return sendSuccess(res, 'Team account created successfully', {
       _id: user._id,
       nom: user.nom,
@@ -150,6 +182,7 @@ export const createTeamUser = async (req, res) => {
       mustChangePassword: user.mustChangePassword,
       createdBy: user.createdBy,
       createdAt: user.createdAt,
+      emailDelivery,
     }, 201);
   } catch (error) {
     return sendError(res, `Team account creation failed: ${error.message}`, [], 500);
