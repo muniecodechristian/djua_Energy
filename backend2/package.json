@@ -31,7 +31,6 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.9.1",
     "mqtt": "^5.5.0",
-    "nodemailer": "^10.6.2",
     "socket.io": "^4.8.3",
     "stream-chat": "^9.54.4",
     "swagger-jsdoc": "^6.3.0",

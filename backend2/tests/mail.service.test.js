@@ -1,31 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { createTransport } = vi.hoisted(() => ({
-  createTransport: vi.fn(),
+const { post } = vi.hoisted(() => ({
+  post: vi.fn(),
 }));
 
-vi.mock('nodemailer', () => ({
-  default: { createTransport },
+vi.mock('axios', () => ({
+  default: { post },
 }));
 
-describe('Brevo SMTP mail service', () => {
-  let sendMail;
-
+describe('Brevo API mail service', () => {
   beforeEach(() => {
-    vi.stubEnv('SMTP_HOST', 'smtp-relay.brevo.com');
-    vi.stubEnv('SMTP_PORT', '2525');
-    vi.stubEnv('SMTP_SECURE', 'false');
-    vi.stubEnv('SMTP_USER', 'brevo-smtp-login');
-    vi.stubEnv('SMTP_PASS', 'brevo-smtp-key');
-    vi.stubEnv('SMTP_FROM', 'verified@example.com');
+    vi.stubEnv('BREVO_API_KEY', 'brevo-api-key');
+    vi.stubEnv('BREVO_SENDER_EMAIL', 'verified@example.com');
     vi.resetModules();
 
-    sendMail = vi.fn().mockResolvedValue({
-      messageId: 'message-id',
-      accepted: ['recipient@example.com'],
-      rejected: [],
-    });
-    createTransport.mockReturnValue({ sendMail });
+    post.mockResolvedValue({ data: { messageId: 'message-id' } });
   });
 
   afterEach(() => {
@@ -34,7 +23,7 @@ describe('Brevo SMTP mail service', () => {
     vi.clearAllMocks();
   });
 
-  it('sends through Brevo SMTP with a bounded connection timeout', async () => {
+  it('sends through the Brevo API with the API key and a bounded request timeout', async () => {
     const { sendCredentialsEmail } = await import('../src/services/mail.service.js');
 
     await sendCredentialsEmail({
@@ -45,22 +34,22 @@ describe('Brevo SMTP mail service', () => {
       password: 'temporary-password',
     });
 
-    expect(createTransport).toHaveBeenCalledWith({
-      host: 'smtp-relay.brevo.com',
-      port: 2525,
-      secure: false,
-      requireTLS: true,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 20000,
-      auth: {
-        user: 'brevo-smtp-login',
-        pass: 'brevo-smtp-key',
+    expect(post).toHaveBeenCalledWith(
+      'https://api.brevo.com/v3/smtp/email',
+      expect.objectContaining({
+        sender: { name: 'Djua Energy', email: 'verified@example.com' },
+        to: [{ email: 'recipient@example.com', name: 'Test User' }],
+        subject: 'Vos identifiants Djua Energy',
+        htmlContent: expect.stringContaining('Bonjour Test User,'),
+      }),
+      {
+        headers: {
+          'api-key': 'brevo-api-key',
+          accept: 'application/json',
+          'content-type': 'application/json',
+        },
+        timeout: 15000,
       },
-    });
-    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
-      from: 'Djua Energy <verified@example.com>',
-      to: 'recipient@example.com',
-    }));
+    );
   });
 });

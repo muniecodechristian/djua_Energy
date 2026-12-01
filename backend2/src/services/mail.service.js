@@ -1,19 +1,5 @@
-import nodemailer from 'nodemailer';
+import axios from 'axios';
 import config from '../config/env.config.js';
-
-const createTransport = () => nodemailer.createTransport({
-  host: config.smtp.host,
-  port: config.smtp.port,
-  secure: config.smtp.secure,
-  requireTLS: !config.smtp.secure,
-  connectionTimeout: 10000,
-  greetingTimeout: 10000,
-  socketTimeout: 20000,
-  auth: {
-    user: config.smtp.user,
-    pass: config.smtp.password,
-  },
-});
 
 const escapeHtml = value => String(value ?? '')
   .replace(/&/g, '&amp;')
@@ -23,8 +9,8 @@ const escapeHtml = value => String(value ?? '')
   .replace(/'/g, '&#039;');
 
 export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, password }) => {
-  if (!config.smtp.user || !config.smtp.password || !config.smtp.from) {
-    throw new Error('Configuration SMTP incomplète: SMTP_USER, SMTP_PASS et SMTP_FROM sont requis');
+  if (!config.brevo.apiKey || !config.brevo.senderEmail) {
+    throw new Error('Configuration Brevo incomplète: BREVO_API_KEY et BREVO_SENDER_EMAIL sont requis');
   }
 
   const safeName = escapeHtml(toName);
@@ -71,19 +57,28 @@ export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, 
   </body>
   </html>`;
 
-  const transport = createTransport();
-  const result = await transport.sendMail({
-    from: `Djua Energy <${config.smtp.from}>`,
-    to: toEmail,
+  const response = await axios.post('https://api.brevo.com/v3/smtp/email', {
+    sender: {
+      name: 'Djua Energy',
+      email: config.brevo.senderEmail,
+    },
+    to: [{ email: toEmail, name: toName }],
     subject: 'Vos identifiants Djua Energy',
-    html,
+    htmlContent: html,
+    textContent: `Bonjour ${toName},\n\nVotre compte ${role} sur Djua Energy a été créé.\nIdentifiant: ${identifier}\nMot de passe temporaire: ${password}\n\nChangez ce mot de passe après votre première connexion.`,
+  }, {
+    headers: {
+      'api-key': config.brevo.apiKey,
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    timeout: 15000,
   });
+  const result = response.data;
 
-  console.info('[Brevo SMTP] Email envoyé', {
+  console.info('[Brevo API] Email envoyé', {
     recipient: toEmail,
     messageId: result.messageId,
-    accepted: result.accepted,
-    rejected: result.rejected,
   });
 
   return result;

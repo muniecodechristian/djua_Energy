@@ -151,11 +151,9 @@ export const createTeamUser = async (req, res) => {
           success: true,
           recipient: normalizedIdentifier,
           messageId: mailResult.messageId,
-          accepted: mailResult.accepted,
-          rejected: mailResult.rejected,
         };
       } catch (mailError) {
-        console.error('[SMTP] Échec de l\'envoi', {
+        console.error('[Brevo API] Échec de l\'envoi', {
           recipient: normalizedIdentifier,
           code: mailError.code,
           message: mailError.message,
