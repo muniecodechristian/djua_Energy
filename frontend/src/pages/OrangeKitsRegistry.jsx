@@ -166,6 +166,8 @@ export default function OrangeKitsRegistry() {
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
   const [liveSnapshots, setLiveSnapshots] = useState({});
+  const [liveReceivedAt, setLiveReceivedAt] = useState({});
+  const [now, setNow] = useState(Date.now);
   const all = asList(query.data);
   const alerts = prioritize(activeAlerts(alertsQuery.data));
   const visible = useMemo(() => all.filter(kit => (
@@ -199,6 +201,11 @@ export default function OrangeKitsRegistry() {
   const pageKitIdsKey = pageKitIds.join(',');
 
   useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     const subscribedKitIds = pageKitIdsKey ? pageKitIdsKey.split(',') : [];
     const allowedKitIds = new Set(subscribedKitIds);
     if (!allowedKitIds.size) return undefined;
@@ -207,7 +214,10 @@ export default function OrangeKitsRegistry() {
     const receive = event => {
       if (!allowedKitIds.has(event?.kitId)) return;
       const snapshot = liveSnapshot(event);
-      if (snapshot) setLiveSnapshots(previous => ({ ...previous, [event.kitId]: snapshot }));
+      if (snapshot) {
+        setLiveSnapshots(previous => ({ ...previous, [event.kitId]: snapshot }));
+        setLiveReceivedAt(previous => ({ ...previous, [event.kitId]: Date.now() }));
+      }
     };
     socket.on('connect', subscribe);
     socket.on('telemetry:live', receive);
@@ -281,15 +291,21 @@ export default function OrangeKitsRegistry() {
             const consumptionUnit = snapshot?.dc_load?.power_w != null ? 'W' : 'VA';
             const productionEnergy = formatEnergy(snapshot?.solar?.energy_interval_wh);
             const consumptionEnergy = formatEnergy(snapshot?.dc_load?.energy_interval_wh);
+            const intervalMs = Number(snapshot?.meta?.interval_seconds) * 1000;
+            const liveTimeoutMs = Number.isFinite(intervalMs) && intervalMs > 0
+              ? Math.min(Math.max(60_000, intervalMs * 2), 3_600_000)
+              : 60_000;
+            const isLive = liveReceivedAt[kit.kitId]
+              && now - liveReceivedAt[kit.kitId] <= liveTimeoutMs;
             return <tr key={kit._id || kit.kitId || index} onClick={() => kit.kitId && navigate(detailUrl(kit.kitId))}>
               <td><strong>{kit.kitId || 'Identifiant manquant'}</strong><small>{kit.offerName || 'Offre non renseignée'}</small></td>
               <td>{kit.clientName || (kit.kitId ? `Boîtier ${kit.kitId}` : 'Client non renseigné')}<small>{kit.province || kit.region || 'Site non renseigné'}</small></td>
               <td><span className="park-measurement">{formatPower(snapshot?.solar?.power_w)}<small>{productionEnergy ? `${productionEnergy} sur l’intervalle · réf. non calculée` : 'Puissance instantanée · réf. non calculée'}</small></span></td>
               <td><span className="park-measurement">{formatPower(consumptionValue, consumptionUnit)}<small>{consumptionEnergy ? `${consumptionEnergy} sur l’intervalle · réf. non calculée` : 'Puissance mesurée · réf. non calculée'}</small></span></td>
               <td><span className={`park-live-badge ${position.tone}`}><MapPin size={12}/>{position.label}</span></td>
-              <td><span className={`park-live-badge ${integrity.tone}`}>{integrity.label}</span>{snapshot?.battery?.state_of_health_pct != null && <small className="park-signal-detail">Santé batterie {formatPower(snapshot.battery.state_of_health_pct, '%')}</small>}</td>
+              <td><span className={`park-live-badge ${integrity.tone}`}>{integrity.label}</span>{snapshot?.battery?.state_of_charge_pct != null && <small className="park-signal-detail">Charge batterie {formatPower(snapshot.battery.state_of_charge_pct, '%')}</small>}{snapshot?.battery?.voltage_v != null && <small className="park-signal-detail">Tension {formatPower(snapshot.battery.voltage_v, 'V')}</small>}{snapshot?.battery?.current_a != null && <small className="park-signal-detail">Courant {formatPower(snapshot.battery.current_a, 'A')}</small>}{snapshot?.battery?.state_of_health_pct != null && <small className="park-signal-detail">Santé batterie {formatPower(snapshot.battery.state_of_health_pct, '%')}</small>}</td>
               <td><span className={`park-live-badge ${overall.tone}`}>{overall.label}</span></td>
-              <td>{formatTimeAgo(snapshot?.createdAt)}</td>
+              <td>{isLive && <span className="park-live-badge good"><Wifi size={12}/>En direct</span>}<small className="park-signal-detail">{formatTimeAgo(snapshot?.createdAt)}</small></td>
               <td><button className="ops-text-link" onClick={event => { event.stopPropagation(); navigate(detailUrl(kit.kitId)); }}>Examiner <ArrowUpRight size={14}/></button></td>
               {isAdmin && <td><button className="ops-icon-button" type="button" title={kit.status === 'suspended' ? 'Réactiver le kit' : 'Suspendre le kit'} aria-label={`${kit.status === 'suspended' ? 'Réactiver' : 'Suspendre'} ${kit.kitId}`} disabled={updateKitStatus.isPending || kit.status === 'terminated'} onClick={event => { event.stopPropagation(); changeKitStatus(kit); }}>{kit.status === 'suspended' ? <Play size={14}/> : <Pause size={14}/>}</button></td>}
             </tr>;
