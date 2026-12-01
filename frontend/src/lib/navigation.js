@@ -7,7 +7,7 @@ export const navigation = [
   { section: 'Exploitation', label: 'Suivi Installations', path: '/installations', icon: ClipboardCheck, description: 'Traçabilité, assignation et mise en service des kits solaires.' },
   { section: 'Exploitation', label: 'Maintenance & Interventions', path: '/InterventionWizard', icon: Wrench, description: 'Créez vos interventions, assignez vos techniciens et consultez les rapports.' },
   { section: 'Exploitation', label: 'Équipe', path: '/equipe', icon: Users, description: 'Gérez les techniciens et commerciaux de votre zone.' },
-  { section: 'Gestion', label: 'Devis solaires', path: '/devis', icon: FileText, description: 'Dimensionnement et préparation des offres.' },
+  { section: 'Gestion', label: 'Devis', path: '/devis', icon: FileText, description: 'Dimensionnement et préparation des offres.' },
   { section: 'Administration', label: 'Rapports', path: '/rapports', icon: ChartNoAxesColumn, description: 'Consultez les comptes-rendus rédigés après les interventions.' },
   { section: 'Administration', label: 'Catalogue', path: '/catalogue', icon: PackageSearch, description: 'Référentiel des équipements utilisés pour les recommandations.' },
   { section: 'Gestion', label: 'Paramètres', path: '/AdministrationSettings', icon: Settings, description: 'Configuration de votre espace de travail.' },
