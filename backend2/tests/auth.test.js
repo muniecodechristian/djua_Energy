@@ -305,6 +305,21 @@ describe('Authentication API - Integration Tests', () => {
       expect(forbidden.status).toBe(403);
     });
 
+    it('should identify a weak technician or commercial password as a validation error', async () => {
+      const { cookie } = await createSession('shop_manager', 'Kinshasa');
+      const response = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', cookie)
+        .send({
+          ...newTeamUser('technician', `weak-password-${Date.now()}@example.com`, 'Kinshasa'),
+          password: 'djua2026',
+        });
+
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe('Validation failed');
+      expect(response.body.errors.some(error => error.field === 'password')).toBe(true);
+    });
+
     it('should allow an admin to create another admin without assigning a zone', async () => {
       const { cookie } = await createSession('admin');
       const res = await request(app)

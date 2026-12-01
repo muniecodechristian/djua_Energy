@@ -9,6 +9,16 @@ import { DEFAULT_PASSWORD } from '../lib/emailService';
 const emptyForm = { nom: '', prenom: '', postNom: '', identifier: '', whatsapp: '', shopId: '' };
 const roleLabels = { admin: 'Administrateur', shop_manager: 'Responsable shop', technician: 'Technicien', commercial: 'Commercial' };
 const roleDescriptions = { technician: 'Interventions et missions de terrain', commercial: 'Devis et suivi commercial' };
+const validationFieldLabels = {
+  identifier: 'E-mail ou téléphone',
+  password: 'Mot de passe',
+  whatsapp: 'WhatsApp',
+  nom: 'Nom',
+  prenom: 'Prénom',
+  role: 'Fonction',
+  zone: 'Zone',
+  shopId: 'Shop',
+};
 
 export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, initialShopId = '' }) {
   const user = useAuthStore(state => state.user);
@@ -71,7 +81,13 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
       onCreated?.(response.data?.data);
       setForm(emptyForm);
     } catch (error) {
-      toast.error(error.response?.data?.message || error.response?.data?.error?.message || 'Impossible de créer ce compte.');
+      const validationErrors = error.response?.data?.errors;
+      const validationMessage = Array.isArray(validationErrors) && validationErrors.length
+        ? validationErrors
+          .map(({ field, message }) => `${validationFieldLabels[field] || field}: ${message}`)
+          .join(' · ')
+        : null;
+      toast.error(validationMessage || error.response?.data?.message || error.response?.data?.error?.message || 'Impossible de créer ce compte.');
     } finally {
       setIsSubmitting(false);
     }
