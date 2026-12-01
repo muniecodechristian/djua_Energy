@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useLoginMutation } from '../hooks/tanstack/useAuthMutations.js';
 import useAuthStore from '../hooks/Zustand/useAuthStore.js';
 import TECHNICIAN_APP_URL from '../lib/technicianAppUrl';
@@ -63,6 +64,7 @@ export default function LoginDjuaEnergy() {
   });
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [technicianRedirecting, setTechnicianRedirecting] = useState(false);
   
   const navigate = useNavigate();
@@ -107,9 +109,9 @@ export default function LoginDjuaEnergy() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!identifier || !password) return;
+    if (!identifier.trim() || !password) return;
     
-    loginMutation.mutate({ identifier, password });
+    loginMutation.mutate({ identifier: identifier.trim(), password });
   };
 
   return (
@@ -284,19 +286,33 @@ export default function LoginDjuaEnergy() {
 
           <motion.div variants={fadeInUp}>
             <label className="block text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-2 ml-0.5">Mot de passe</label>
-            <input 
-              type="password" 
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loginMutation.isPending || technicianRedirecting}
-              required
-              className={`w-full rounded-lg px-3.5 py-3 text-xs tracking-widest focus:outline-none focus:ring-1 transition-all ${
-                isDark 
-                  ? 'bg-[#141414] border border-neutral-900 focus:border-[var(--ops-line)] focus:ring-amber-500/20 text-neutral-100 placeholder:text-neutral-700' 
-                  : 'bg-white border border-neutral-200 focus:border-[var(--ops-line)] focus:ring-amber-500/10 text-neutral-900 placeholder:text-neutral-400'
-              }`}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loginMutation.isPending || technicianRedirecting}
+                required
+                className={`w-full rounded-lg px-3.5 py-3 pr-10 text-xs tracking-widest focus:outline-none focus:ring-1 transition-all ${
+                  isDark
+                    ? 'bg-[#141414] border border-neutral-900 focus:border-[var(--ops-line)] focus:ring-amber-500/20 text-neutral-100 placeholder:text-neutral-700'
+                    : 'bg-white border border-neutral-200 focus:border-[var(--ops-line)] focus:ring-amber-500/10 text-neutral-900 placeholder:text-neutral-400'
+                }`}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+                disabled={loginMutation.isPending || technicianRedirecting}
+                className={`absolute inset-y-0 right-0 flex items-center px-3 transition-colors ${
+                  isDark ? 'text-neutral-500 hover:text-neutral-200' : 'text-neutral-500 hover:text-neutral-800'
+                }`}
+              >
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
           </motion.div>
 
           {/* ACTION : SE CONNECTER */}

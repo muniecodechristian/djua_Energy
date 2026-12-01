@@ -62,9 +62,9 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
       const emailDelivery = response.data?.data?.emailDelivery;
       if (useDefaultPassword && form.identifier.trim().includes('@')) {
         if (emailDelivery?.success) {
-          toast.success(`Identifiants envoyés par Gmail SMTP à ${emailDelivery.recipient}.`, { id: 'email-sending' });
+          toast.success(`Identifiants envoyés par Brevo à ${emailDelivery.recipient}.`, { id: 'email-sending' });
         } else {
-          toast.error(`Compte créé. Échec de l’envoi Gmail SMTP : ${emailDelivery?.message || 'configuration SMTP incomplète'}`, { id: 'email-sending' });
+          toast.error(`Compte créé. Échec de l’envoi Brevo : ${emailDelivery?.message || 'configuration Brevo incomplète'}`, { id: 'email-sending' });
         }
       }
 

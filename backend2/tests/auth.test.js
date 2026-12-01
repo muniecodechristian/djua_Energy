@@ -218,6 +218,33 @@ describe('Authentication API - Integration Tests', () => {
       expect(manager.body.data.shopId._id).toBe(shop.body.data._id);
     });
 
+    it('should let a newly created shop manager log in with the emailed default password', async () => {
+      const { cookie } = await createSession('admin');
+      const shop = await createShop(cookie);
+      const identifier = `shop-manager-login-${Date.now()}@example.com`;
+      const manager = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', cookie)
+        .send({
+          ...newTeamUser('shop_manager', identifier, 'Kinshasa'),
+          password: 'djua2O26',
+          shopId: shop.body.data._id,
+        });
+
+      expect(manager.status).toBe(201);
+      const login = await request(app)
+        .post('/auth/login')
+        .send({ identifier: ` ${identifier.toUpperCase()} `, password: 'djua2O26' });
+
+      expect(login.status).toBe(200);
+      expect(login.body.data).toMatchObject({
+        identifier,
+        role: 'shop_manager',
+        mustChangePassword: true,
+      });
+      expect(login.headers['set-cookie']).toBeDefined();
+    });
+
     it('should allow an admin to create another admin without assigning a zone', async () => {
       const { cookie } = await createSession('admin');
       const res = await request(app)

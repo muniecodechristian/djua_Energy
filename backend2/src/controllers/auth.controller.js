@@ -431,7 +431,7 @@ export const login = async (req, res) => {
 
   try {
     // Find user and explicitly select password field
-    const user = await User.findOne({ identifier: identifier.toLowerCase() }).select('+password');
+    const user = await User.findOne({ identifier: identifier.trim().toLowerCase() }).select('+password');
     if (!user) {
       return sendError(res, 'Invalid credentials', [], 401);
     }

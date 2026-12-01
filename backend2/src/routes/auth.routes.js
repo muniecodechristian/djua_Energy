@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { validate } from '../middlewares/validate.middleware.js';
-import { registerSchema, teamUserSchema, updateTeamUserSchema, teamMemberStatusSchema, teamMemberParamsSchema, changePasswordSchema } from '../schemas/auth.schema.js';
+import { registerSchema, teamUserSchema, updateTeamUserSchema, teamMemberStatusSchema, teamMemberParamsSchema, changePasswordSchema, loginSchema } from '../schemas/auth.schema.js';
 import { register, createTeamUser, getTeamUsers, getTechnicians, updateTeamUser, updateTeamUserStatus, deleteTeamUser, changePassword, login, logout, getMe } from '../controllers/auth.controller.js';
 import { protect, authorizeRoles } from '../middlewares/auth.middleware.js';
 
@@ -34,7 +34,7 @@ router.delete('/team-users/:userId', protect, authorizeRoles('shop_manager', 'ad
 router.patch('/password', protect, validate(changePasswordSchema), changePassword);
 
 // POST /auth/login
-router.post('/login', login);
+router.post('/login', validate(loginSchema), login);
 
 // POST /auth/logout
 router.post('/logout', logout);
