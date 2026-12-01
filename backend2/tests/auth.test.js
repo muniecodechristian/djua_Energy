@@ -1,12 +1,22 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
+const { sendCredentialsEmail } = vi.hoisted(() => ({
+  sendCredentialsEmail: vi.fn(),
+}));
+vi.mock('../src/services/mail.service.js', () => ({ sendCredentialsEmail }));
+
 import app from '../src/app.js';
 import connectDB from '../src/config/db.config.js';
 import User from '../src/models/user.model.js';
 import Shop from '../src/models/Shop.model.js';
 
 describe('Authentication API - Integration Tests', () => {
+  beforeEach(() => {
+    sendCredentialsEmail.mockReset();
+    sendCredentialsEmail.mockResolvedValue({ messageId: 'test-message-id' });
+  });
+
   beforeAll(async () => {
     // Connect to the in-memory MongoDB server started by global.setup.js
     await connectDB();
@@ -243,6 +253,56 @@ describe('Authentication API - Integration Tests', () => {
         mustChangePassword: true,
       });
       expect(login.headers['set-cookie']).toBeDefined();
+    });
+
+    it('should let only shop managers create technicians and commercial users and email their credentials', async () => {
+      const { cookie: adminCookie } = await createSession('admin');
+      const shop = await createShop(adminCookie);
+      const managerIdentifier = `shop-manager-team-${Date.now()}@example.com`;
+      const manager = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', adminCookie)
+        .send({
+          ...newTeamUser('shop_manager', managerIdentifier, 'Kinshasa'),
+          shopId: shop.body.data._id,
+        });
+      const managerLogin = await request(app)
+        .post('/auth/login')
+        .send({ identifier: managerIdentifier, password: 'Password123!' });
+
+      expect(manager.status).toBe(201);
+      expect(managerLogin.status).toBe(200);
+      sendCredentialsEmail.mockClear();
+
+      const teamMembers = [];
+      for (const role of ['technician', 'commercial']) {
+        const identifier = `${role}-${Date.now()}@example.com`;
+        const created = await request(app)
+          .post('/auth/team-users')
+          .set('Cookie', managerLogin.headers['set-cookie'])
+          .send(newTeamUser(role, identifier, 'Kinshasa'));
+
+        expect(created.status).toBe(201);
+        expect(created.body.data.emailDelivery.success).toBe(true);
+        teamMembers.push({ role, identifier });
+      }
+
+      expect(sendCredentialsEmail).toHaveBeenCalledTimes(2);
+      teamMembers.forEach(({ role, identifier }, index) => {
+        expect(sendCredentialsEmail).toHaveBeenNthCalledWith(index + 1, expect.objectContaining({
+          toEmail: identifier,
+          identifier,
+          role,
+          password: 'Password123!',
+        }));
+      });
+
+      const { cookie: commercialCookie } = await createSession('commercial', 'Kinshasa');
+      const forbidden = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', commercialCookie)
+        .send(newTeamUser('technician', `forbidden-tech-${Date.now()}@example.com`, 'Kinshasa'));
+      expect(forbidden.status).toBe(403);
     });
 
     it('should allow an admin to create another admin without assigning a zone', async () => {

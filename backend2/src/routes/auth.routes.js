@@ -24,7 +24,7 @@ const authLimiter = rateLimit({
 router.post('/register', authLimiter, validate(registerSchema), register);
 
 // POST /auth/team-users — hiérarchie admin -> responsable -> commercial -> techniciens
-router.post('/team-users', protect, authorizeRoles('admin', 'shop_manager', 'commercial'), validate(teamUserSchema), createTeamUser);
+router.post('/team-users', protect, authorizeRoles('admin', 'shop_manager'), validate(teamUserSchema), createTeamUser);
 router.get('/team-users', protect, authorizeRoles('shop_manager', 'admin', 'commercial'), getTeamUsers);
 router.get('/technicians', protect, authorizeRoles('admin', 'administration', 'shop_manager', 'commercial'), getTechnicians);
 router.get('/all-users', protect, authorizeRoles('admin', 'administration', 'shop_manager', 'commercial'), getTechnicians);

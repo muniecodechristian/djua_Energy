@@ -60,7 +60,7 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
       toast.success(assignedShop ? `${roleLabels[teamRole]} affecté au shop ${assignedShop.name}.` : 'Compte administrateur créé.');
 
       const emailDelivery = response.data?.data?.emailDelivery;
-      if (useDefaultPassword && form.identifier.trim().includes('@')) {
+      if (emailDelivery) {
         if (emailDelivery?.success) {
           toast.success(`Identifiants envoyés par Brevo à ${emailDelivery.recipient}.`, { id: 'email-sending' });
         } else {

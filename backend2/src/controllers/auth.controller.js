@@ -72,14 +72,14 @@ export const createTeamUser = async (req, res) => {
   const { nom, prenom, postNom = '', identifier, whatsapp, password, role, zone, shopId } = req.body;
   const actorRole = req.user.role === 'administration' ? 'admin' : req.user.role;
 
+  if (!['admin', 'shop_manager'].includes(actorRole)) {
+    return sendError(res, 'Seuls les administrateurs et responsables de shop peuvent créer des comptes', [], 403);
+  }
   if (actorRole === 'admin' && !['admin', 'shop_manager'].includes(role)) {
     return sendError(res, 'Rôle de compte non autorisé', [], 403);
   }
   if (actorRole === 'shop_manager' && !['technician', 'commercial'].includes(role)) {
     return sendError(res, 'A shop manager can create only technicians or commercial users', [], 403);
-  }
-  if (actorRole === 'commercial' && role !== 'technician') {
-    return sendError(res, 'Un commercial ne peut créer que des techniciens.', [], 403);
   }
 
   if (['technician', 'commercial'].includes(role) && (!whatsapp || String(whatsapp).trim().length < 6)) {
@@ -111,7 +111,7 @@ export const createTeamUser = async (req, res) => {
       return sendError(res, 'A zone is required for this account', [], 400);
     }
 
-    const normalizedIdentifier = identifier.toLowerCase();
+    const normalizedIdentifier = identifier.trim().toLowerCase();
     const existingUser = await User.findOne({ identifier: normalizedIdentifier });
     if (existingUser) {
       return sendError(res, 'User with this email or phone number already exists', [], 400);
@@ -138,7 +138,7 @@ export const createTeamUser = async (req, res) => {
     }
 
     let emailDelivery = null;
-    if (identifier.toLowerCase().includes('@') && ['admin', 'shop_manager'].includes(role)) {
+    if (normalizedIdentifier.includes('@')) {
       try {
         const mailResult = await sendCredentialsEmail({
           toEmail: normalizedIdentifier,
