@@ -3,6 +3,9 @@ import 'dotenv/config';
 const cleanEnvUrl = (val, fallback) =>
   (val || fallback).trim().replace(/^['"]+|['"]+$/g, '');
 
+const legacyGmailSmtp = Boolean(process.env.SMTP_APP_PASSWORD && !process.env.SMTP_HOST);
+const smtpPort = parseInt(process.env.SMTP_PORT, 10) || (legacyGmailSmtp ? 465 : 2525);
+
 const config = {
   port: parseInt(process.env.PORT, 10) || 5000,
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/djua_energy',
@@ -14,8 +17,13 @@ const config = {
   iaApiUrl: cleanEnvUrl(process.env.IA_API_URL, 'https://djua-energy-data-ai.onrender.com'),
   iaApiEndpoint: process.env.IA_API_ENDPOINT || '/ai/chat',
   smtp: {
+    host: (process.env.SMTP_HOST || (legacyGmailSmtp ? 'smtp.gmail.com' : 'smtp-relay.brevo.com')).trim(),
+    port: smtpPort,
+    secure: process.env.SMTP_SECURE === undefined
+      ? smtpPort === 465
+      : process.env.SMTP_SECURE.toLowerCase() === 'true',
     user: (process.env.SMTP_USER || '').trim(),
-    appPassword: (process.env.SMTP_APP_PASSWORD || '').replace(/\s+/g, ''),
+    password: (process.env.SMTP_PASS || process.env.SMTP_APP_PASSWORD || '').trim().replace(/\s+/g, ''),
     from: (process.env.SMTP_FROM || process.env.SMTP_USER || '').trim(),
   },
   iot: {

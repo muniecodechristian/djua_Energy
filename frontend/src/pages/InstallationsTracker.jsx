@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Folder, Search, RefreshCw, Calendar, MapPin, Eye,
   AlertTriangle, ArrowRight, List, LayoutGrid, Clock,
@@ -7,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useGetInstallations } from '../hooks/tanstack/useInstallations';
 import { formatDate } from '../lib/operations';
+import { getAppSocket } from '../lib/socket';
 import './InstallationsTracker.css';
 
 // ── CONFIGURATION DES ÉTAPES DU CYCLE DE VIE (UP TABS) ──────────────────────
@@ -33,6 +35,28 @@ const STATUS_CONFIG = {
 
 export default function InstallationsTracker() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const socket = getAppSocket();
+    const refresh = () => {
+      queryClient.invalidateQueries({ queryKey: ['installations'] });
+    };
+    const events = [
+      'installation:created',
+      'installation:updated',
+      'installation:acknowledged',
+      'installation:accepted',
+      'installation:blocked',
+      'installation:installed',
+      'installation:commissioned',
+      'installation:validated',
+    ];
+    events.forEach(ev => socket.on(ev, refresh));
+    return () => {
+      events.forEach(ev => socket.off(ev, refresh));
+    };
+  }, [queryClient]);
 
   // Filtre statut actif
   const [activeStatus, setActiveStatus] = useState('all');

@@ -1087,29 +1087,46 @@ export async function acknowledgeInstallation(req, res) {
       .populate('shopManager', 'nom prenom identifier')
       .populate('history.changedBy', 'nom prenom role');
 
-    emitInstallationEvent('installation:updated', populated);
-
     // Notification instantanée vers le créateur / superviseur
+    const payload = {
+      title: 'Prise en charge confirmée par le technicien',
+      message: `${req.user.prenom || ''} ${req.user.nom || 'Le technicien'} a confirmé la réception de la mission pour le dossier ${folder.folderNumber} (${folder.customer?.name || 'Client'}).`,
+      folderId: String(folder._id),
+      folderNumber: folder.folderNumber,
+      timestamp: new Date().toISOString(),
+    };
+
     if (folder.createdBy) {
-      notifyUser(String(folder.createdBy), 'installation:acknowledged', {
-        title: 'Prise en charge confirmée par le technicien',
-        message: `${req.user.prenom || ''} ${req.user.nom || 'Le technicien'} a confirmé la réception de la mission pour le dossier ${folder.folderNumber} (${folder.customer?.name || 'Client'}).`,
-        folderId: folder._id,
-        folderNumber: folder.folderNumber,
-        timestamp: new Date().toISOString()
-      });
+      notifyUser(String(folder.createdBy), 'installation:acknowledged', payload);
+    }
+    if (folder.shopManager && String(folder.shopManager) !== String(folder.createdBy)) {
+      notifyUser(String(folder.shopManager), 'installation:acknowledged', payload);
     }
 
+    // Diffusion Socket.io temps réel : room personnelle du superviseur + room shop
     try {
       const io = getIO();
       if (io) {
-        io.to(`installation:${id}`).emit('installation:acknowledged', {
-          folderId: id,
+        const ackEvent = {
+          folderId: String(folder._id),
+          folderNumber: folder.folderNumber,
+          customerName: folder.customer?.name || '',
           acknowledgedAt: folder.technicianAcknowledgedAt,
-          technician: { id: req.user._id, nom: req.user.nom, prenom: req.user.prenom }
-        });
+          technician: { id: String(req.user._id), nom: req.user.nom, prenom: req.user.prenom },
+          installation: populated,
+        };
+        // Room personnelle du créateur (commercial ou shop_manager)
+        if (folder.createdBy) io.to(`user:${folder.createdBy}`).emit('installation:acknowledged', ackEvent);
+        // Room personnelle du responsable shop si différent
+        if (folder.shopManager && String(folder.shopManager) !== String(folder.createdBy)) {
+          io.to(`user:${folder.shopManager}`).emit('installation:acknowledged', ackEvent);
+        }
+        // Room globale installations (pour l'admin connecté au dashboard)
+        io.emit('installation:updated', populated);
       }
     } catch (_) {}
+
+    emitInstallationEvent('installation:updated', populated);
 
     return res.json({
       success: true,

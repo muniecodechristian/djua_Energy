@@ -9,7 +9,9 @@ import {
 import InstallationChat from '../components/InstallationChat';
 import { toast } from 'sonner';
 import api from '../api/axios';
+import { getAppSocket } from '../lib/socket';
 import useAuthStore from '../hooks/Zustand/useAuthStore';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetInstallationDetail,
   useAssignTechnician,
@@ -45,7 +47,33 @@ function formatDateShort(date) {
 export default function InstallationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const currentUser = useAuthStore(state => state.user);
+
+  React.useEffect(() => {
+    if (!id) return;
+    const socket = getAppSocket();
+    const handleUpdate = (payload) => {
+      const targetId = payload?._id || payload?.folderId;
+      if (!targetId || String(targetId) === String(id)) {
+        queryClient.invalidateQueries({ queryKey: ['installation', id] });
+        queryClient.invalidateQueries({ queryKey: ['installations'] });
+      }
+    };
+    const events = [
+      'installation:updated',
+      'installation:acknowledged',
+      'installation:accepted',
+      'installation:blocked',
+      'installation:installed',
+      'installation:commissioned',
+      'installation:validated',
+    ];
+    events.forEach(ev => socket.on(ev, handleUpdate));
+    return () => {
+      events.forEach(ev => socket.off(ev, handleUpdate));
+    };
+  }, [id, queryClient]);
 
   // Action Modals
   const [showAssignModal, setShowAssignModal] = useState(false);

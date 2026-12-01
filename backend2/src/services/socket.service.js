@@ -65,7 +65,7 @@ export function initSocket(httpServer) {
 
     try {
       const decoded = jwt.verify(token, config.jwtSecret);
-      const user = await User.findById(decoded.id).select('_id nom prenom role zone status').lean();
+      const user = await User.findById(decoded.id).select('_id nom prenom role zone shopId status').lean();
 
       if (!user || user.status === 'suspended') {
         return next(new Error('Authentification refusée : compte invalide ou suspendu'));
@@ -95,6 +95,13 @@ export function initSocket(httpServer) {
         const zoneRoom = `zone:${user.zone}`;
         socket.join(zoneRoom);
         console.log(`[Socket.io] ${user.prenom} ${user.nom} → room ${zoneRoom}`);
+      }
+
+      // ── Auto-join room de shop (shop_manager reçoit les events de son shop) ───
+      if (user.shopId) {
+        const shopRoom = `shop:${user.shopId}`;
+        socket.join(shopRoom);
+        console.log(`[Socket.io] ${user.prenom} ${user.nom} → room ${shopRoom}`);
       }
 
       // Confirmation au client

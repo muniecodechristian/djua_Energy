@@ -14,6 +14,9 @@ import { asList, activeAlerts, detailUrl } from '../lib/operations';
 import PageSkeleton from '../components/PageSkeleton';
 import TechnicianAppRedirect from '../components/TechnicianAppRedirect';
 import useAuthStore from '../hooks/Zustand/useAuthStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { getAppSocket } from '../lib/socket';
 
 export default function MainLayout() {
   const reduced = useReducedMotion();
@@ -24,7 +27,31 @@ export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAuthStore(state => state.user);
+  const queryClient = useQueryClient();
   const role = user?.role === 'administration' ? 'admin' : user?.role;
+
+  useEffect(() => {
+    if (!user?._id || !['admin', 'shop_manager', 'commercial'].includes(role)) return;
+    const socket = getAppSocket();
+    const onAcknowledged = (payload) => {
+      const techName = [payload?.technician?.prenom, payload?.technician?.nom].filter(Boolean).join(' ') || 'Le technicien';
+      const folderRef = payload?.folderNumber ? ` (${payload.folderNumber})` : '';
+      toast.success(`${techName} a confirmé la réception de la mission${folderRef}.`);
+      queryClient.invalidateQueries({ queryKey: ['installations'] });
+      if (payload?.folderId) {
+        queryClient.invalidateQueries({ queryKey: ['installation', payload.folderId] });
+      }
+    };
+    const onUpdated = () => {
+      queryClient.invalidateQueries({ queryKey: ['installations'] });
+    };
+    socket.on('installation:acknowledged', onAcknowledged);
+    socket.on('installation:updated', onUpdated);
+    return () => {
+      socket.off('installation:acknowledged', onAcknowledged);
+      socket.off('installation:updated', onUpdated);
+    };
+  }, [user?._id, role, queryClient]);
   const isAdmin = role === 'admin';
   const isCommercial = role === 'commercial';
   const isTechnician = role === 'technician';

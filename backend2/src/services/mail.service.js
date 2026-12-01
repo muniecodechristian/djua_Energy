@@ -2,12 +2,16 @@ import nodemailer from 'nodemailer';
 import config from '../config/env.config.js';
 
 const createTransport = () => nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
+  host: config.smtp.host,
+  port: config.smtp.port,
+  secure: config.smtp.secure,
+  requireTLS: !config.smtp.secure,
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 20000,
   auth: {
     user: config.smtp.user,
-    pass: config.smtp.appPassword,
+    pass: config.smtp.password,
   },
 });
 
@@ -19,8 +23,8 @@ const escapeHtml = value => String(value ?? '')
   .replace(/'/g, '&#039;');
 
 export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, password }) => {
-  if (!config.smtp.user || !config.smtp.appPassword) {
-    throw new Error('Configuration SMTP Gmail incomplète');
+  if (!config.smtp.user || !config.smtp.password || !config.smtp.from) {
+    throw new Error('Configuration SMTP incomplète: SMTP_USER, SMTP_PASS et SMTP_FROM sont requis');
   }
 
   const safeName = escapeHtml(toName);
@@ -68,7 +72,6 @@ export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, 
   </html>`;
 
   const transport = createTransport();
-  await transport.verify();
   const result = await transport.sendMail({
     from: `Djua Energy <${config.smtp.from}>`,
     to: toEmail,
@@ -76,7 +79,7 @@ export const sendCredentialsEmail = async ({ toEmail, toName, role, identifier, 
     html,
   });
 
-  console.info('[Gmail SMTP] Email envoyé', {
+  console.info('[Brevo SMTP] Email envoyé', {
     recipient: toEmail,
     messageId: result.messageId,
     accepted: result.accepted,

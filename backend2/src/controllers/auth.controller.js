@@ -96,8 +96,12 @@ export const createTeamUser = async (req, res) => {
       if (!assignedShop) {
         return sendError(res, 'Le shop sélectionné est introuvable', [], 404);
       }
-    } else if (actorRole !== 'admin' && req.user.shopId) {
-      assignedShop = await Shop.findById(req.user.shopId);
+    } else if (actorRole !== 'admin') {
+      if (req.user.shopId) {
+        assignedShop = await Shop.findById(req.user.shopId);
+      } else if (actorRole === 'shop_manager') {
+        assignedShop = await Shop.findOne({ managerId: req.user._id });
+      }
     }
 
     const assignedZone = actorRole === 'admin'
@@ -125,6 +129,7 @@ export const createTeamUser = async (req, res) => {
       shopId: assignedShop?._id || (actorRole === 'admin' ? null : req.user.shopId || null),
       status: 'active',
       mustChangePassword: ['admin', 'shop_manager'].includes(role) || role === 'technician',
+      seniority: (actorRole === 'shop_manager' && ['technician', 'commercial'].includes(role)) ? 'senior' : 'junior',
       createdBy: req.user._id,
     });
 
@@ -150,7 +155,7 @@ export const createTeamUser = async (req, res) => {
           rejected: mailResult.rejected,
         };
       } catch (mailError) {
-        console.error('[Gmail SMTP] Échec de l\'envoi', {
+        console.error('[SMTP] Échec de l\'envoi', {
           recipient: normalizedIdentifier,
           code: mailError.code,
           message: mailError.message,
