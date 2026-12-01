@@ -464,6 +464,9 @@ export default function Devis() {
           panels: recommendedPanelsCount,
           batteryKwh,
           totalAmount: totalSystemPrice,
+          totalAmountCurrency: 'USD',
+          currency: 'CDF',
+          currency_name: 'franc congolais',
           conversation_history: aiChatMessages.slice(-8).map(({ role, text }) => ({ role, content: text })),
         }
       });

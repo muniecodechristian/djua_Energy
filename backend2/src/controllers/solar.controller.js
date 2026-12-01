@@ -244,7 +244,23 @@ export async function conversation(req, res) {
     });
   }
 
-  return proxyToML('post', '/solar-advisor/conversation', { message, context }, res);
+  const chatContext = context && typeof context === 'object' && !Array.isArray(context)
+    ? context
+    : {};
+  const existingInstruction = typeof chatContext.instruction === 'string'
+    ? chatContext.instruction.trim()
+    : '';
+  const currencyInstruction = 'Tous les montants destinés au client doivent être exprimés en CDF (franc congolais, FC), jamais en XAF. Aucun taux USD/CDF n’est fourni : ne convertis pas un montant source en USD et n’invente pas de taux. Pour convertir le total exact d’un devis, demande le taux à appliquer; les estimations indépendantes peuvent être données en CDF et signalées comme approximatives.';
+
+  return proxyToML('post', '/solar-advisor/conversation', {
+    message,
+    context: {
+      ...chatContext,
+      currency: 'CDF',
+      currency_name: 'franc congolais',
+      instruction: [existingInstruction, currencyInstruction].filter(Boolean).join('\n'),
+    },
+  }, res);
 }
 
 // ─── GET /solar/recommendations ────────────────────────────────────────────

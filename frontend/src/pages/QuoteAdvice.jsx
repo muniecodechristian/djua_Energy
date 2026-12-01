@@ -34,6 +34,8 @@ export default function QuoteAdvice() {
         context: {
           scope: 'quote_advice',
           mode: 'general_quote_advice',
+          currency: 'CDF',
+          currency_name: 'franc congolais',
           conversation_history: previousMessages.slice(-8).map(({ role, text }) => ({ role, content: text })),
           instruction: 'Conseiller sur les devis et installations solaires sans prétendre qu’un devis Djua est créé ou enregistré. Si des informations manquent, poser des questions ciblées et signaler les hypothèses.',
         },
