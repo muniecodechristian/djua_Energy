@@ -280,10 +280,18 @@ describe('Authentication API - Integration Tests', () => {
         const created = await request(app)
           .post('/auth/team-users')
           .set('Cookie', managerLogin.headers['set-cookie'])
-          .send(newTeamUser(role, identifier, 'Kinshasa'));
+          .send({
+            ...newTeamUser(role, identifier, 'Kinshasa'),
+            password: 'djua2026',
+          });
 
         expect(created.status).toBe(201);
         expect(created.body.data.emailDelivery.success).toBe(true);
+        expect(created.body.data.mustChangePassword).toBe(true);
+        const memberLogin = await request(app)
+          .post('/auth/login')
+          .send({ identifier, password: 'djua2026' });
+        expect(memberLogin.status).toBe(200);
         teamMembers.push({ role, identifier });
       }
 
@@ -293,7 +301,7 @@ describe('Authentication API - Integration Tests', () => {
           toEmail: identifier,
           identifier,
           role,
-          password: 'Password123!',
+          password: 'djua2026',
         }));
       });
 
@@ -312,11 +320,25 @@ describe('Authentication API - Integration Tests', () => {
         .set('Cookie', cookie)
         .send({
           ...newTeamUser('technician', `weak-password-${Date.now()}@example.com`, 'Kinshasa'),
-          password: 'djua2026',
+          password: 'weak',
         });
 
       expect(response.status).toBe(400);
       expect(response.body.message).toBe('Validation failed');
+      expect(response.body.errors.some(error => error.field === 'password')).toBe(true);
+    });
+
+    it('should not allow the team default password for admin-created accounts', async () => {
+      const { cookie } = await createSession('admin');
+      const response = await request(app)
+        .post('/auth/team-users')
+        .set('Cookie', cookie)
+        .send({
+          ...newTeamUser('shop_manager', `weak-admin-${Date.now()}@example.com`),
+          password: 'djua2026',
+        });
+
+      expect(response.status).toBe(400);
       expect(response.body.errors.some(error => error.field === 'password')).toBe(true);
     });
 
@@ -433,7 +455,7 @@ describe('Authentication API - Integration Tests', () => {
         expect(res.body.data.role).toBe(role);
         expect(res.body.data.zone).toBe('Goma');
         expect(res.body.data.shopId._id).toBe(String(shop._id));
-        expect(res.body.data.mustChangePassword).toBe(role === 'technician');
+        expect(res.body.data.mustChangePassword).toBe(true);
       }
     });
 

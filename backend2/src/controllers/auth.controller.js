@@ -128,7 +128,7 @@ export const createTeamUser = async (req, res) => {
       zone: assignedZone,
       shopId: assignedShop?._id || (actorRole === 'admin' ? null : req.user.shopId || null),
       status: 'active',
-      mustChangePassword: ['admin', 'shop_manager'].includes(role) || role === 'technician',
+      mustChangePassword: ['admin', 'shop_manager', 'technician', 'commercial'].includes(role),
       seniority: (actorRole === 'shop_manager' && ['technician', 'commercial'].includes(role)) ? 'senior' : 'junior',
       createdBy: req.user._id,
     });

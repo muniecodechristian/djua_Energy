@@ -47,6 +47,7 @@ const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
 /** Mot de passe par défaut attribué aux comptes créés par l'admin. */
 export const DEFAULT_PASSWORD = 'djua2O26';
+export const SHOP_TEAM_DEFAULT_PASSWORD = 'djua2026';
 
 /** Labels lisibles pour les rôles */
 const ROLE_LABELS = {

@@ -12,25 +12,27 @@ const identifierSchema = z.string()
   );
 
 // Password strength requirements: min 8, at least 1 upper, 1 lower, 1 number, 1 special character
+const addPasswordStrengthIssues = (password, ctx, path = []) => {
+  if (password === 'djua2O26') return;
+  if (password.length < 8) {
+    ctx.addIssue({ code: 'custom', path, message: 'Password must be at least 8 characters long' });
+  }
+  if (!/[a-z]/.test(password)) {
+    ctx.addIssue({ code: 'custom', path, message: 'Password must contain at least one lowercase letter' });
+  }
+  if (!/[A-Z]/.test(password)) {
+    ctx.addIssue({ code: 'custom', path, message: 'Password must contain at least one uppercase letter' });
+  }
+  if (!/\d/.test(password)) {
+    ctx.addIssue({ code: 'custom', path, message: 'Password must contain at least one number' });
+  }
+  if (!/[@$!%*?&_\-#:;.]/.test(password)) {
+    ctx.addIssue({ code: 'custom', path, message: 'Password must contain at least one special character (@$!%*?&_-#:;.)' });
+  }
+};
+
 const passwordStrengthSchema = z.string()
-  .superRefine((password, ctx) => {
-    if (password === 'djua2O26') return;
-    if (password.length < 8) {
-      ctx.addIssue({ code: 'custom', message: 'Password must be at least 8 characters long' });
-    }
-    if (!/[a-z]/.test(password)) {
-      ctx.addIssue({ code: 'custom', message: 'Password must contain at least one lowercase letter' });
-    }
-    if (!/[A-Z]/.test(password)) {
-      ctx.addIssue({ code: 'custom', message: 'Password must contain at least one uppercase letter' });
-    }
-    if (!/\d/.test(password)) {
-      ctx.addIssue({ code: 'custom', message: 'Password must contain at least one number' });
-    }
-    if (!/[@$!%*?&_\-#:;.]/.test(password)) {
-      ctx.addIssue({ code: 'custom', message: 'Password must contain at least one special character (@$!%*?&_-#:;.)' });
-    }
-  });
+  .superRefine((password, ctx) => addPasswordStrengthIssues(password, ctx));
 
 export const registerSchema = z.object({
   body: z.object({
@@ -46,21 +48,27 @@ export const registerSchema = z.object({
   }),
 });
 
+const teamUserBodySchema = z.object({
+  nom: z.string().trim().min(2),
+  prenom: z.string().trim().min(2),
+  postNom: z.string().trim().optional(),
+  identifier: identifierSchema,
+  whatsapp: z.preprocess(
+    value => typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().min(6, 'Le numéro WhatsApp est requis (ex: +243...)').optional()
+  ),
+  password: z.string(),
+  role: z.enum(['admin', 'shop_manager', 'technician', 'commercial']),
+  zone: z.string().trim().optional(),
+  shopId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+})
+  .superRefine((data, ctx) => {
+    if (data.password === 'djua2026' && ['technician', 'commercial'].includes(data.role)) return;
+    addPasswordStrengthIssues(data.password, ctx, ['password']);
+  });
+
 export const teamUserSchema = z.object({
-  body: z.object({
-    nom: z.string().trim().min(2),
-    prenom: z.string().trim().min(2),
-    postNom: z.string().trim().optional(),
-    identifier: identifierSchema,
-    whatsapp: z.preprocess(
-      value => typeof value === 'string' && value.trim() === '' ? undefined : value,
-      z.string().trim().min(6, 'Le numéro WhatsApp est requis (ex: +243...)').optional()
-    ),
-    password: passwordStrengthSchema,
-    role: z.enum(['admin', 'shop_manager', 'technician', 'commercial']),
-    zone: z.string().trim().optional(),
-    shopId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
-  }),
+  body: teamUserBodySchema,
 });
 
 export const updateTeamUserSchema = z.object({

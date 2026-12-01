@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import api from '../api/axios';
 import useAuthStore from '../hooks/Zustand/useAuthStore';
 import { useShopsQuery } from '../hooks/tanstack/useShops';
-import { DEFAULT_PASSWORD } from '../lib/emailService';
+import { DEFAULT_PASSWORD, SHOP_TEAM_DEFAULT_PASSWORD } from '../lib/emailService';
 
 const emptyForm = { nom: '', prenom: '', postNom: '', identifier: '', whatsapp: '', shopId: '' };
 const roleLabels = { admin: 'Administrateur', shop_manager: 'Responsable shop', technician: 'Technicien', commercial: 'Commercial' };
@@ -28,6 +28,9 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
   const [form, setForm] = useState({ ...emptyForm, shopId: initialShopId });
   const availableRoles = allowedRoles || (isAdmin ? ['shop_manager', 'admin'] : ['technician', 'commercial']);
   const [teamRole, setTeamRole] = useState(initialRole || (isAdmin ? 'shop_manager' : 'technician'));
+  const usesDefaultPassword = (isAdmin && ['admin', 'shop_manager'].includes(teamRole))
+    || (role === 'shop_manager' && ['technician', 'commercial'].includes(teamRole));
+  const defaultPassword = isAdmin ? DEFAULT_PASSWORD : SHOP_TEAM_DEFAULT_PASSWORD;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const assignedShop = shops.find(shop => shop._id === form.shopId);
   const assignedZone = isAdmin ? (teamRole === 'admin' ? '' : assignedShop?.region || '') : (user?.zone || '').trim();
@@ -50,9 +53,7 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
     }
 
     setIsSubmitting(true);
-    // Pour les rôles admin et shop_manager créés par un admin, utiliser le mot de passe par défaut
-    const useDefaultPassword = isAdmin && ['admin', 'shop_manager'].includes(teamRole);
-    const finalPassword = useDefaultPassword ? DEFAULT_PASSWORD : form.password;
+    const finalPassword = usesDefaultPassword ? defaultPassword : form.password;
 
     try {
       const response = await api.post('/auth/team-users', {
@@ -120,8 +121,8 @@ export default function TeamAccountForm({ onCreated, initialRole, allowedRoles, 
     ) : <label>Fonction<select value={teamRole} onChange={event => setTeamRole(event.target.value)}>{availableRoles.map(option => <option key={option} value={option}>{roleLabels[option]}</option>)}</select></label>}
     <label>Numéro WhatsApp <span style={{ color: '#ea580c' }}>*</span><input name="whatsapp" type="tel" autoComplete="tel" placeholder="+243…" value={form.whatsapp} onChange={update} required={['technician', 'commercial'].includes(teamRole)}/><small>Numéro WhatsApp obligatoire pour la coordination de terrain.</small></label>
     <label>Email ou téléphone<input name="identifier" type="text" autoComplete="username" placeholder="nom@exemple.com ou +243…" value={form.identifier} onChange={update} required/><small>L'email servira à envoyer les identifiants de connexion.</small></label>
-    {isAdmin && ['admin', 'shop_manager'].includes(teamRole)
-      ? <label>Mot de passe par défaut <Mail size={14} className="inline text-orange-500"/><input type="text" value={DEFAULT_PASSWORD} readOnly className="ops-readonly-field"/><small>🔒 Mot de passe par défaut — sera envoyé par email au propriétaire du compte.</small></label>
+    {usesDefaultPassword
+      ? <label>Mot de passe par défaut <Mail size={14} className="inline text-orange-500"/><input type="text" value={defaultPassword} readOnly className="ops-readonly-field"/><small>🔒 Ce mot de passe initial sera envoyé par e-mail au titulaire du compte.</small></label>
       : <label>Mot de passe initial<input name="password" type="password" autoComplete="new-password" minLength={8} value={form.password || ''} onChange={event => setForm(prev => ({ ...prev, password: event.target.value }))} required/><small>8 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.</small></label>}
     {teamRole !== 'admin' && (isAdmin
       ? <label><span className="inline-flex items-center gap-2"><MapPin size={14}/>Shop d’affectation</span>
