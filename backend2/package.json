@@ -3,17 +3,19 @@
   "version": "2.0.0",
   "description": "Mini serveur Express et écouteur MQTT pour Djua Energy (architecture modulaire ESM)",
   "type": "module",
-  "main": "src/server.js",
+  "main": "dist/src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "nodemon src/server.js",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/server.ts",
+    "dev": "nodemon --exec tsx src/server.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
-    "seed": "node src/scripts/seed.js",
-    "seed:team": "node src/scripts/seed-team.js",
-    "simulate": "node src/scripts/simulate-iot.js"
+    "seed": "tsx src/scripts/seed.ts",
+    "seed:team": "tsx src/scripts/seed-team.ts",
+    "simulate": "tsx src/scripts/simulate-iot.ts"
   },
   "dependencies": {
     "aedes": "^1.1.1",
@@ -39,10 +41,20 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/morgan": "^1.9.10",
+    "@types/node": "^26.6.12",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
     "@vitest/coverage-v8": "^4.1.10",
     "mongodb-memory-server": "^10.1.2",
     "nodemon": "^3.1.0",
     "supertest": "^7.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
     "vitest": "^4.1.10"
   }
 }

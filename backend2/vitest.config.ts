@@ -17,7 +17,7 @@ export default defineConfig({
 
     // ─── Fichiers de test ───────────────────────────────────────────────────────
     // Convention: *.test.js ou *.spec.js dans le dossier tests/
-    include: ['tests/**/*.{test,spec}.js'],
+    include: ['tests/**/*.{test,spec}.ts'],
     exclude: ['node_modules', 'tests/.gitkeep'],
 
     // ─── Variables globales (style Jest) ────────────────────────────────────────
@@ -26,7 +26,7 @@ export default defineConfig({
 
     // ─── Setup global ───────────────────────────────────────────────────────────
     // Fichier exécuté une seule fois avant tous les tests (connexion MongoDB, etc.)
-    globalSetup: ['tests/setup/global.setup.js'],
+    globalSetup: ['tests/setup/global.setup.ts'],
 
     // ─── Coverage ───────────────────────────────────────────────────────────────
     coverage: {
@@ -42,11 +42,11 @@ export default defineConfig({
         statements: 80,
       },
       // Fichiers à inclure dans le rapport (exclut config, docs, etc.)
-      include: ['src/**/*.js'],
+      include: ['src/**/*.ts'],
       exclude: [
         'src/docs/**',
         'src/config/**',
-        'src/server.js',
+        'src/server.ts',
         'src/broker/**',
       ],
     },

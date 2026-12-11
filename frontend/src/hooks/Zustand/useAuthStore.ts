@@ -1,7 +1,19 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import type { AuthUser } from '../../types/auth';
 
-const useAuthStore = create(
+interface AuthState {
+  user: AuthUser | null;
+  isAuthenticated: boolean;
+  isInitialized: boolean;
+  isCheckingAuth: boolean;
+  setUser: (user: AuthUser | null) => void;
+  logout: () => void;
+  setInitialized: (status: boolean) => void;
+  setCheckingAuth: (status: boolean) => void;
+}
+
+const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
@@ -12,7 +24,7 @@ const useAuthStore = create(
       setUser: (user) =>
         set({
           user,
-          isAuthenticated: !!user,
+          isAuthenticated: user !== null,
           isInitialized: true,
           isCheckingAuth: false,
         }),
@@ -25,23 +37,16 @@ const useAuthStore = create(
           isCheckingAuth: false,
         }),
 
-      setInitialized: (status) =>
-        set({
-          isInitialized: status,
-        }),
-
-      setCheckingAuth: (status) =>
-        set({
-          isCheckingAuth: status,
-        }),
+      setInitialized: (isInitialized) => set({ isInitialized }),
+      setCheckingAuth: (isCheckingAuth) => set({ isCheckingAuth }),
     }),
     {
       name: 'djua-auth-storage',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage<AuthState>(() => localStorage),
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,
-      }),
+      }) as AuthState,
     }
   )
 );
